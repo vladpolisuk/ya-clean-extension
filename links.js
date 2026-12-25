@@ -14,7 +14,9 @@
   const isTracking = (key, params) => params.has(key.toLowerCase()) || /^utm_/i.test(key);
   function stripParams(params, names) {
     let changed = false;
-    for (const key of [...params.keys()]) {
+    const keys = new Set();
+    params.forEach((value, key) => keys.add(key));
+    for (const key of keys) {
       if (isTracking(key, names)) { params.delete(key); changed = true; }
     }
     return changed;
