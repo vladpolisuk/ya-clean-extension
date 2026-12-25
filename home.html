@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Только поиск</title>
+  <link rel="stylesheet" href="home.css">
+  <script type="module" src="home.js"></script>
+</head>
+<body>
+  <header><button id="settings" type="button" title="Открыть настройки">Настройки</button></header>
+  <main>
+    <h1>Что ищем?</h1>
+    <form action="https://ya.ru/search/" method="get" autocomplete="off" role="search">
+      <label class="sr-only" for="query">Поисковый запрос</label>
+      <div class="searchbox">
+        <input id="query" name="text" type="search" placeholder="Найдется все ..." autocomplete="off" spellcheck="false" autofocus required>
+        <a id="photo" class="photo" href="https://ya.ru/images/search?rpt=imageview" aria-label="Поиск по фото" title="Поиск по фото" rel="noreferrer">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5.5 9.5 3.5h5L16 5.5h3A2 2 0 0 1 21 7.5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="4" stroke="currentColor" stroke-width="1.7"/></svg>
+        </a>
+        <button class="submit" type="submit">Найти <span aria-hidden="true">↗</span></button>
+      </div>
+    </form>
+  </main>
+  <footer><span class="dot" aria-hidden="true"></span><span>Локальная страница. Запрос отправляется после нажатия «Найти».</span></footer>
+  <dialog id="settings-dialog"><button id="close-settings" class="dialog-close" type="button" aria-label="Закрыть настройки">×</button><iframe title="Настройки расширения" src="popup.html"></iframe></dialog>
+</body>
+</html>

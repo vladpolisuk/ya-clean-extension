@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Только поиск — для ya.ru",
+  "version": "1.0.9",
+  "description": "Локальная главная, чистая выдача и поиск по фото. Блокировка телеметрии и геолокации, управление cookies.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "declarativeNetRequest", "contentSettings"],
+  "host_permissions": ["https://ya.ru/*", "http://ya.ru/*"],
+  "background": {"service_worker": "background.js", "type": "module"},
+  "icons": {"16":"icons/icon16.png","32":"icons/icon32.png","48":"icons/icon48.png","128":"icons/icon128.png"},
+  "action": {"default_title": "Только поиск", "default_popup": "popup.html", "default_icon":{"16":"icons/icon16.png","32":"icons/icon32.png"}},
+  "content_scripts": [{
+    "matches": ["https://ya.ru/*", "http://ya.ru/*"],
+    "js": ["links.js", "results.js", "content.js"],
+    "css": ["clean.css"],
+    "run_at": "document_start"
+  }],
+  "web_accessible_resources": [{"resources": ["home.html"], "matches": ["*://ya.ru/*"]}],
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"},
+  "incognito": "not_allowed"
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Только поиск — настройки</title><link rel="stylesheet" href="popup.css"><script type="module" src="popup.js"></script></head>
+<body>
+  <header><span class="eyebrow">YA.RU БЕЗ ЛИШНЕГО</span><h1>Только поиск</h1><p>Настройки хранятся на этом устройстве.</p></header>
+  <form id="options">
+    <label class="toggle"><span><b>Расширение включено</b></span><input type="checkbox" name="enabled" role="switch"></label>
+    <label class="toggle"><span><b>Локальная главная</b><small>Без запросов к Яндексу до поиска</small></span><input type="checkbox" name="localHome" role="switch"></label>
+    <label class="toggle"><span><b>Очистка выдачи</b><small>Без рекламы, Алисы и результатов<br>сервисов Яндекса</small></span><input type="checkbox" name="clean" role="switch"></label>
+    <label class="toggle"><span><b>Защита приватности</b><small>Блокировать известную телеметрию,<br>подсказки, геолокацию и уведомления</small></span><input type="checkbox" name="privacy" role="switch"></label>
+    <label class="select-label" for="cookies">Cookies на ya.ru</label>
+    <select name="cookieMode" id="cookies">
+      <option value="session">Только сеансовые</option>
+      <option value="block">Блокировать полностью</option>
+      <option value="unchanged">Настройки браузера</option>
+    </select>
+    <p class="note">Полная блокировка может мешать капче и поиску по фото. В таком случае выберите «Только сеансовые». Существующие cookies расширение не удаляет.</p>
+    <button id="save" type="submit">Сохранить</button>
+  </form>
+  <p id="status" role="status" aria-live="polite">Загрузка настроек…</p>
+  <footer>После изменений обновите страницу.<br>IP-адрес, запрос и отправленное фото видны Яндексу.</footer>
+</body></html>

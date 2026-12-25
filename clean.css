@@ -1,0 +1,132 @@
+/* All selectors are gated so the popup can restore the native page on reload.
+   Actual service destinations are filtered separately; topic words aren't. */
+html[data-yp-clean] [data-yp-hidden],
+html[data-yp-clean] li:has([id^="search-list-"][id*="-R-I-"]),
+html[data-yp-clean] [data-yp-empty],
+html[data-yp-clean] [id^="advRsya" i],
+html[data-yp-clean] [id*="_rsya-guarantee" i],
+html[data-yp-clean] [data-yp-filter],
+html[data-yp-clean] .serp-header__user,
+html[data-yp-clean] .serp-header__services,
+html[data-yp-clean] .serp-header__promo,
+html[data-yp-clean] .serp-header__weather,
+html[data-yp-clean] .serp-header__assistant,
+html[data-yp-clean] .serp-header__voice-search,
+html[data-yp-clean] .HeaderUser,
+html[data-yp-clean] .HeaderDesktop-User,
+html[data-yp-clean] .HeaderDesktop-Promo,
+html[data-yp-clean] .HeaderDesktop-Alice,
+html[data-yp-clean] .HeaderDesktopActions-AliceButton,
+html[data-yp-clean] .HeaderDesktopActions-VoiceButton,
+html[data-yp-clean] .HeaderDesktopActions-VoiceSearch,
+html[data-yp-clean] .HeaderForm-Voice,
+html[data-yp-clean] .HeaderForm-VoiceButton,
+html[data-yp-clean] .search2__voice,
+html[data-yp-clean] .search2__voice-button,
+html[data-yp-clean] .search3__voice-wrapper,
+html[data-yp-clean] .search3__voice,
+html[data-yp-clean] .search3__voice-search,
+html[data-yp-clean] .mini-suggest__voice-search,
+html[data-yp-clean] .mini-suggest__button-voice-search,
+html[data-yp-clean] .HeaderDesktopActions-Favorites,
+html[data-yp-clean] :is(header,[role="banner"],.HeaderDesktop,.HeaderDesktopActions,.Header,.serp-header) a:is(
+  [href="/favs"],[href^="/favs?"],[href^="/favs/"],
+  [href="https://ya.ru/favs"],[href^="https://ya.ru/favs?"],[href^="https://ya.ru/favs/"],
+  [href="//ya.ru/favs"],[href^="//ya.ru/favs?"],[href^="//ya.ru/favs/"]
+),
+html[data-yp-clean] .HeaderDesktopActions-Orders,
+html[data-yp-clean] .HeaderDesktop-Orders,
+html[data-yp-clean] .serp-header__orders,
+html[data-yp-clean] .HeaderOrders,
+html[data-yp-clean] .HeaderAlice,
+html[data-yp-clean] .HeaderServices,
+html[data-yp-clean] .UserID,
+html[data-yp-clean] .UserID-Account,
+html[data-yp-clean] .headline__personal,
+html[data-yp-clean] .headline__left,
+html[data-yp-clean] .services-new,
+html[data-yp-clean] .services-pinned,
+html[data-yp-clean] .informers3,
+html[data-yp-clean] .weather,
+html[data-yp-clean] .stocks,
+html[data-yp-clean] .Distribution,
+html[data-yp-clean] .DistributionPopup,
+html[data-yp-clean] .DistributionButton,
+html[data-yp-clean] .AppInstallBanner,
+html[data-yp-clean] .SerpFooter,
+html[data-yp-clean] .Footer,
+html[data-yp-clean] .serp-footer,
+html[data-yp-clean] .serp-adv__item,
+html[data-yp-clean] .serp-adv-item,
+html[data-yp-clean] .serp-item:has(.AdvLabel),
+html[data-yp-clean] .serp-item:has(.Organic-Label_label_ad),
+html[data-yp-clean] .serp-item[data-fast-name="direct"],
+html[data-yp-clean] .serp-item[data-fast-name="direct-post"],
+html[data-yp-clean] .serp-item[data-fast-name="adv"],
+html[data-yp-clean] .serp-item[data-fast-name="yabs"],
+html[data-yp-clean] [data-fast-name="alice"],
+html[data-yp-clean] [data-fast-name="alice-neo"],
+html[data-yp-clean] [data-fast-name="alice-chat"],
+html[data-yp-clean] [data-fast-name="neuro"],
+html[data-yp-clean] [data-fast-name="neuro-search"],
+html[data-yp-clean] [data-fast-name="serp-chat"],
+html[data-yp-clean] [data-fast-name="weather"],
+html[data-yp-clean] [data-fast-name="stocks"],
+html[data-yp-clean] [data-fast-name="currency"],
+html[data-yp-clean] [data-fast-name="services"],
+html[data-yp-clean] [data-fast-name="promo"],
+html[data-yp-clean] .Neuro,
+html[data-yp-clean] .NeuroSearch,
+html[data-yp-clean] .SerpChat,
+html[data-yp-clean] .AliceFab,
+html[data-yp-clean] .AliceSearchButton,
+html[data-yp-clean] .alice-fab,
+html[data-yp-clean] .serp-header a[href^="https://alice.yandex."],
+html[data-yp-clean] .HeaderDesktop [aria-label*="Алиса"],
+html[data-yp-clean] .serp-header [aria-label*="Алиса"] { display:none !important; }
+
+/* No remote autocomplete while typing. The submitted query still works. */
+html[data-yp-clean] .mini-suggest__popup,
+html[data-yp-clean] .mini-suggest__popup-content,
+html[data-yp-clean] .suggest2 { display:none !important; }
+
+html[data-yp-clean] .serp-header,
+html[data-yp-clean] .HeaderDesktop { box-shadow:none !important; }
+
+/* In particular, do NOT hide HeaderDesktopActions, Cbir*, input[type=file],
+   image results, search filters, pagination, or ordinary organic results. */
+
+/* The answer may sit outside #search-result, with an unmarked custom heading. */
+html[data-yp-clean] :is(li,[role="listitem"]):has(a:is([href^="/alice/?reqid="],[href^="https://ya.ru/alice/?reqid="])) { display:none !important; }
+
+html[data-yp-clean] .RequestMeta:has(a[href*="/project/browser/sert/"]),
+html[data-yp-clean] :is(.RelatedBottom,.RelatedQueries,[aria-labelledby="RelatedBottom"]),
+html[data-yp-clean] :is(.content__right,.main__right,.main__aside,aside,[role="complementary"]) :is(iframe,div,a,img):is([width="300"][height="500"],[style*="width: 300px"][style*="height: 500px"],[style*="width:300px"][style*="height:500px"]) { display:none !important; }
+
+html[data-yp-clean] [data-yp-compact] {
+  height:auto!important; min-height:0!important; padding-block:0!important; margin-block:14px!important;
+}
+html[data-yp-clean] [data-yp-compact] > :not(.yp-video-row) { display:none!important; }
+html[data-yp-clean] .yp-video-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; padding:3px 0; font:14px/21px Arial,sans-serif; }
+html[data-yp-clean] .yp-video-row a { color:inherit; font-weight:600; text-decoration:none; white-space:nowrap; }
+html[data-yp-clean] .yp-video-row a::after { content:' ›'; }
+html[data-yp-clean] .yp-video-row a:hover { text-decoration:underline; }
+html[data-yp-clean] .yp-video-row span { opacity:.67; }
+
+/* Preserve the native circle and the link to the home page. */
+html[data-yp-clean] .HeaderLogo:has(> svg > path[fill="#fff" i]) {
+  position: relative;
+}
+html[data-yp-clean] .HeaderLogo > svg > path[fill="#fff" i] {
+  visibility: hidden;
+}
+html[data-yp-clean] .HeaderLogo:has(> svg > path[fill="#fff" i])::after {
+  content: "💩";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 1.65rem/1 "Segoe UI Emoji", sans-serif;
+  transform: translateY(-4px);
+  pointer-events: none;
+}
