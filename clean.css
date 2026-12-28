@@ -1,6 +1,14 @@
+/* Hide the initial list while the first pass runs. The header stays usable. */
+html[data-yp-loading] :is(#search-result,.serp-list,.SerpList,.SerpListFeature,.MainPage-Content,
+  ul:has(> li .OrganicTitle-Link),ol:has(> li .OrganicTitle-Link),[role=list]:has(> [role=listitem] .OrganicTitle-Link)) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* All selectors are gated so the popup can restore the native page on reload.
    Actual service destinations are filtered separately; topic words aren't. */
 html[data-yp-clean] [data-yp-hidden],
+html[data-yp-clean] li:has([id="a11y-search-result-stocks"]),
 html[data-yp-clean] li:has([id^="search-list-"][id*="-R-I-"]),
 html[data-yp-clean] [data-yp-empty],
 html[data-yp-clean] [id^="advRsya" i],
@@ -114,13 +122,13 @@ html[data-yp-clean] .yp-video-row a:hover { text-decoration:underline; }
 html[data-yp-clean] .yp-video-row span { opacity:.67; }
 
 /* Preserve the native circle and the link to the home page. */
-html[data-yp-clean] .HeaderLogo:has(> svg > path[fill="#fff" i]) {
+html[data-yp-satire] .HeaderLogo:has(> svg > path[fill="#fff" i]) {
   position: relative;
 }
-html[data-yp-clean] .HeaderLogo > svg > path[fill="#fff" i] {
+html[data-yp-satire] .HeaderLogo > svg > path[fill="#fff" i] {
   visibility: hidden;
 }
-html[data-yp-clean] .HeaderLogo:has(> svg > path[fill="#fff" i])::after {
+html[data-yp-satire] .HeaderLogo:has(> svg > path[fill="#fff" i])::after {
   content: "💩";
   position: absolute;
   inset: 0;

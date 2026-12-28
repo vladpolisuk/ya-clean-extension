@@ -10,7 +10,14 @@
     'shedevrum.ai','sourcecraft.dev','elama.ru'
   ]);
   const redirectHost = /^(?:ya\.ru|(?:www\.|clck\.)?yandex\.(?:ru|com))$/;
-  const redirectPath = /^\/(?:clck|jclck|redir|redirect|go)(?:\/|$)/;
+  const redirectPath = /^\/(?:search\/_sttc|clck|jclck|redir|redirect|go)(?:\/|$)/;
+  const navigationTags = new Set(['primary_reqid','parent-reqid','parent_reqid','rnd','serp-reload-from']);
+  function isOpaque(value, base = 'https://ya.ru/') {
+    try {
+      const url = new URL(value, base);
+      return redirectHost.test(url.hostname) && redirectPath.test(url.pathname);
+    } catch { return false; }
+  }
   const isTracking = (key, params) => params.has(key.toLowerCase()) || /^utm_/i.test(key);
   function stripParams(params, names) {
     let changed = false;
@@ -40,16 +47,19 @@
     if (!['http:', 'https:'].includes(url.protocol)) return value;
     for (let depth = 0; depth < 3; depth++) {
       if (!redirectHost.test(url.hostname) || !redirectPath.test(url.pathname)) break;
-      const target = ['url','u','target','to','redirect_url'].map(key => url.searchParams.get(key)).find(Boolean);
+      const target = ['url','u','target','to','redirect_url','destination','dest'].map(key => url.searchParams.get(key)).find(Boolean);
       if (!target) break;
       try {
         const next = new URL(target);
-        if (!['http:', 'https:'].includes(next.protocol)) break;
+        if (!['http:', 'https:'].includes(next.protocol) || next.username || next.password) break;
         url = next;
       } catch { break; }
     }
     const params = url.hostname === 'ya.ru' && /^\/(?:search|video(?:\/search)?)\/?$/.test(url.pathname) ? searchParams : externalParams;
     stripParams(url.searchParams, params);
+    if (url.hostname === 'ya.ru' && /^\/(?:search|(?:video|images)(?:\/search)?)\/?$/.test(url.pathname)) {
+      stripParams(url.searchParams, navigationTags);
+    }
     url.hash = cleanFragment(url.hash);
     return url.href;
   }
@@ -69,5 +79,5 @@
         /^\/(search|images|video)(\/|$)/.test(url.pathname)) return false;
     return true;
   }
-  globalThis.YaCleanLinks = Object.freeze({cleanUrl,isYandexServiceHost,isYandexServiceUrl,serviceDomains});
+  globalThis.YaCleanLinks = Object.freeze({cleanUrl,isOpaque,isYandexServiceHost,isYandexServiceUrl,serviceDomains});
 })();

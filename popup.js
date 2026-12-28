@@ -1,27 +1,118 @@
-import { normalizeSettings } from './policy.js';
+import {normalizeSettings} from './policy.js';
+
 const form = document.querySelector('#options');
 const status = document.querySelector('#status');
 const save = document.querySelector('#save');
-function fill(settings) {
-  for (const key of ['enabled', 'localHome', 'clean', 'privacy']) form.elements[key].checked = settings[key];
-  form.elements.cookieMode.value = settings.cookieMode;
+const block = document.querySelector('#block-yandex');
+const cookie = document.querySelector('#allow-cookie');
+const keys = ['enabled','localHome','clean','privacy','strict','satire'];
+const byId = id => document.getElementById(id);
+let settings;
+let tabReport;
+
+function show(message, error = false) {
+  status.textContent = 'v' + chrome.runtime.getManifest().version + ' · ' + message;
+  status.classList.toggle('error', error);
 }
-function show(message, error = false) { status.textContent = 'v' + chrome.runtime.getManifest().version + ' · ' + message; status.classList.toggle('error', error); }
-try {
-  const result = await chrome.runtime.sendMessage({type: 'GET_STATUS'});
-  if (!result?.ok) throw new Error(result?.error || 'Нет ответа от расширения');
-  fill(normalizeSettings(result.settings));
-  show(result.settings.enabled ? 'Защита активна. Правил сети: ' + result.status.ruleCount : 'Расширение выключено. Ограничения сняты.');
-} catch (error) { show(error.message, true); }
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  save.disabled = true;
-  const settings = Object.fromEntries(['enabled', 'localHome', 'clean', 'privacy'].map(key => [key, form.elements[key].checked]));
-  settings.cookieMode = form.elements.cookieMode.value;
+
+function showReport(report) {
+  tabReport = report;
+  byId('report').hidden = !report;
+  if (!report) return;
+  byId('cleaned').textContent = report.cleaned ?? '—';
+  byId('blocked').textContent = report.blocked ?? '—';
+  if (report.blocked === null) byId('blocked').title = 'Откройте настройки через значок на панели браузера';
+  const list = byId('domain-list');
+  list.replaceChildren();
+  for (const [site, count] of Object.entries(report.domains).sort((a,b) => b[1] - a[1])) {
+    const item = document.createElement('li');
+    item.textContent = site + ' · ' + count;
+    list.append(item);
+  }
+  byId('domains').hidden = !list.childElementCount;
+}
+
+function updateControls() {
+  const strict = form.elements.strict.checked;
+  if (strict) form.elements.privacy.checked = true;
+  form.elements.privacy.disabled = strict;
+  byId('cookie-options').hidden = strict;
+  byId('exception').hidden = !tabReport || !strict || !settings.strict || !settings.enabled || settings.blockYandex;
+  const temporary = tabReport?.expires > Date.now();
+  cookie.textContent = temporary ? 'Снова блокировать cookies' : 'Разрешить cookies на 10 минут';
+  block.textContent = settings.blockYandex ? 'Unblock Yandex' : 'Block Yandex';
+  block.setAttribute('aria-pressed', String(settings.blockYandex));
+  byId('block-note').textContent = settings.blockYandex
+    ? 'Блокировка включена. Открыть ya.ru можно после Unblock Yandex.'
+    : 'Закрыть доступ к ya.ru и перейти на Google без передачи запроса.';
+}
+
+function fill(raw) {
+  settings = normalizeSettings(raw);
+  for (const key of keys) form.elements[key].checked = settings[key];
+  form.elements.cookieMode.value = settings.cookieMode;
+  updateControls();
+}
+
+async function request(message) {
+  const reply = await chrome.runtime.sendMessage(message);
+  if (!reply?.ok || reply.status?.ok === false) throw new Error(reply?.error || reply?.status?.error || 'Нет ответа от расширения');
+  return reply;
+}
+
+async function apply(next) {
+  save.disabled = block.disabled = true;
   try {
-    const result = await chrome.runtime.sendMessage({type: 'SAVE_SETTINGS', settings});
-    if (!result?.ok) throw new Error(result?.error || 'Не удалось сохранить');
-    show('Сохранено. Обновите открытую страницу ya.ru.');
-  } catch (error) { show(error.message, true); }
-  finally { save.disabled = false; }
+    const result = await request({type: 'SAVE_SETTINGS', settings: next});
+    fill(result.settings);
+    show(settings.blockYandex ? 'ya.ru заблокирован' : 'Сохранено. Обновите открытую страницу ya.ru.');
+  } catch (error) {
+    show(error.message, true);
+  } finally {
+    save.disabled = block.disabled = false;
+  }
+}
+
+form.elements.strict.addEventListener('change', updateControls);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const next = Object.fromEntries(keys.map(key => [key, form.elements[key].checked]));
+  apply({...settings, ...next, cookieMode: form.elements.cookieMode.value});
 });
+block.addEventListener('click', () => apply({...settings, blockYandex: !settings.blockYandex}));
+cookie.addEventListener('click', async () => {
+  cookie.disabled = true;
+  try {
+    await request({type: 'COOKIE_EXCEPTION', tabId: tabReport.tabId, allow: tabReport.expires <= Date.now()});
+    window.close();
+  } catch (error) {
+    show(error.message, true);
+    cookie.disabled = false;
+  }
+});
+
+const permissions = ['cookies'];
+if (chrome.runtime.getManifest().permissions.includes('contextualIdentities')) {
+  byId('isolation').hidden = false;
+  byId('isolated').addEventListener('click', async () => {
+    try {
+      if (!await chrome.permissions.request({permissions})) return;
+      const name = 'Только поиск';
+      const [existing] = await chrome.contextualIdentities.query({name});
+      const identity = existing || await chrome.contextualIdentities.create({name, color: 'blue', icon: 'fingerprint'});
+      await chrome.tabs.create({cookieStoreId: identity.cookieStoreId, url: 'https://ya.ru/'});
+    } catch (error) {
+      show('Контейнер недоступен. Проверьте настройки Firefox.', true);
+    }
+  });
+}
+
+try {
+  const result = await request({type: 'GET_STATUS'});
+  showReport(result.report);
+  fill(result.settings);
+  show(settings.blockYandex ? 'ya.ru заблокирован' : settings.enabled
+    ? 'Защита активна. Правил сети: ' + result.status.ruleCount : 'Расширение выключено.');
+} catch (error) {
+  show(error.message, true);
+}

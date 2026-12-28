@@ -8,31 +8,48 @@
   const NON_LABEL = 'h1,h2,h3,h4,h5,h6,blockquote,pre,code,script,style,noscript,textarea';
   const PLAIN_DESCRIPTION = 'p,.OrganicText,.Organic-Text,.organic__text,.serp-item__text,.Organic-ContentDescription';
   const KNOWN_LABEL = '.AdvLabel,.Organic-Label_label_ad,[data-ad-label]';
-  const DISPLAY_HOST = 'cite,.Organic-Path,.Organic-Url,.organic__path,.Path,.Path-Item';
+  const DISPLAY_HOST = 'cite,.Organic-Path,.Organic-Url,.organic__path,.Path,.Path-Item,.OrganicHeader-Subtitle,.VideoSnippet-Source,[data-domain]';
   const SIDE_PANEL = '.content__right,.main__right,.main__aside,aside,[role="complementary"],[data-fast-name="realty"],.RealtySerp';
   const AD_TEXT = /^(реклама|промо|advertisement|sponsored)(?:\s*[·•|:—–-]\s*(?:(?:0|6|12|16|18)\+)?)?$/i;
   const AD_PREFIX = /^(?:реклама|промо|advertisement|sponsored)\s*[·•|:]\s*\S/i;
   const normal = value => String(value || '').replace(/[\u200b-\u200f\ufeff]/g,'').replace(/\s+/g,' ').trim();
-  const excluded = ['xn--h1ajim.xn--p1ai','руни.рф','znanierussian.ru','znanierussia.ru',
-    'ruwiki.ru','rutube.ru','vk.com','vk.ru','vkontakte.ru','vkvideo.ru','vkvideo.com','vkplay.ru','vkplay.live','vk.company','vk.team','vk.me','vk.link','vk.cc','vkmusic.ru','ok.ru','odnoklassniki.ru','mail.ru','dzen.ru','zen.yandex.ru','max.ru','youla.ru','yula.ru'];
+  const excluded = ['gosuslugi.ru','xn--h1ajim.xn--p1ai','руни.рф','znanierussian.ru','znanierussia.ru',
+    'ruwiki.ru','rutube.ru','vk.com','vk.ru','vkontakte.ru','vkvideo.ru','vkvideo.com','vkplay.ru','vkplay.live',
+    'vk.company','vk.team','vk.me','vk.link','vk.cc','vkmusic.ru','vklive.ru','vk-apps.ru','rustore.ru',
+    'ok.ru','odnoklassniki.ru','mail.ru','dzen.ru','zen.yandex.ru','max.ru','youla.ru','yula.ru'];
   function blockedHost(value) {
-    const host=normal(value).toLowerCase().replace(/^https?:\/\//,'').split(/[\s/›»→:?#]/)[0].replace(/\.$/,'');
+    const text = normal(value).toLowerCase();
+    let host = text.split(/[\s/›»→:?#]/)[0];
+    if (/^https?:\/\//.test(text)) {
+      try { host = new URL(text).hostname; } catch { return false; }
+    }
+    host = host.replace(/\.$/,'');
     return excluded.some(domain=>host===domain || host.endsWith('.'+domain));
+  }
+  function hasBlockedDestination(link) {
+    let url;
+    try { url = new URL(YaCleanLinks.cleanUrl(link.href, location.href), location.href); }
+    catch { return false; }
+    if (blockedHost(url.hostname)) return true;
+    if (!/^(?:ya\.ru|(?:www\.|clck\.)?yandex\.(?:ru|com))$/.test(url.hostname)) return false;
+    return ['url','u','target','to','redirect_url','source','video_url','original_url']
+      .some(key => blockedHost(url.searchParams.get(key)));
   }
   function blockedSource(card,link) {
     const video=card.matches('.VideoSnippet,.VideoSnippetSerpFeature') || !!card.querySelector('.VideoSnippet');
-    if (link && blockedHost(YaCleanLinks.cleanUrl(link.href,location.href))) return true;
+    if (link && hasBlockedDestination(link)) return true;
     if (!video && link && !/^https?:\/\/(?:ya\.ru|(?:\w+\.)?yandex\.(?:ru|com))\//.test(link.href)) return false;
-    if ([...card.querySelectorAll(DISPLAY_HOST)].some(n=>blockedHost(n.textContent))) return true;
+    if ([...card.querySelectorAll(DISPLAY_HOST)].some(node => {
+      const source = node.getAttribute('data-domain') || node.textContent;
+      if (blockedHost(source)) return true;
+      if (node.matches('a[href]') && hasBlockedDestination(node)) return true;
+      return [...node.querySelectorAll('a[href]')].some(hasBlockedDestination);
+    })) return true;
     if (!video) return false;
     for (const a of card.querySelectorAll('a[href]')) {
-      if (blockedHost(a.href)) return true;
-      try {
-        const url=new URL(a.href);
-        if (['url','source','video_url','original_url'].some(k=>blockedHost(url.searchParams.get(k)))) return true;
-      } catch {}
+      if (hasBlockedDestination(a)) return true;
     }
-    const source=/^(?:vk\s*(?:видео|video|клипы)|рутуб|rutube|вконтакте|одноклассники|дзен|видео mail\.ru)(?:$|\s*[·•|])/i;
+    const source=/^(?:vk(?:\s*(?:видео|video|клипы|музыка|music|play))?|рутуб|rutube|вконтакте|одноклассники|дзен|(?:видео\s+)?mail(?:\.ru)?|госуслуги)(?:$|\s*[·•|›»])/i;
     return [...card.querySelectorAll('span,div,[aria-label]')].some(n=>{
       if (n.closest('.VideoSnippet-Title,h2,h3')) return false;
       const label=normal(n.getAttribute('aria-label') || (!n.children.length && n.textContent));
@@ -89,7 +106,7 @@
         desired.set(slot.closest('li,[role="listitem"]') || slot,'rsya');
       }
     }
-    for (const group of select(scope,'.EcomGroup_group_encyclopedia')) {
+    for (const group of select(scope,'.EcomGroup:has(.EcomGroupItems .SerpItem)')) {
       const entries = [...group.querySelectorAll('.EcomGroupItems .SerpItem')];
       if (entries.length && entries.every(isServiceResult)) {
         desired.set(group.closest('li') || group,'excluded-group');
@@ -99,7 +116,8 @@
     }
     // A mixed video carousel can have a nested breadcrumb list for each clip.
     for (const link of select(scope,'a[href]')) {
-      if (!blockedHost(link.href)) continue;
+      if (!blockedHost(link.href) && !link.href.includes('ya.ru/') && !link.href.includes('yandex.')) continue;
+      if (!hasBlockedDestination(link)) continue;
       const outer=link.closest(LIST_CARD);
       for (let box=link.parentElement; box && box!==outer && !box.matches('body,main,#search-result,.serp-list,.SerpListFeature'); box=box.parentElement) {
         if (box.matches('.VideoSnippet,.VideoItem,.VideoCard') ||
@@ -130,7 +148,7 @@
         const box=n.closest('.RelatedBottom,.Related,.RelatedQueries,[aria-labelledby="RelatedBottom"],'+LIST_CARD) || n.parentElement;
         if (box && !box.matches(BOUNDARY) && !box.querySelector('#search-result,.serp-list')) desired.set(box,'related');
       } else if (value.startsWith('Некоторые сайты') && n.closest('.RequestMeta')) desired.set(n.closest('.RequestMeta'),'browser');
-      else if (/^РКН/i.test(value)) {
+      else if (document.documentElement.hasAttribute('data-yp-satire') && /^РКН/i.test(value)) {
         let box=n;
         for(let i=0;box && i<4 && !box.matches(BOUNDARY);i++,box=box.parentElement){
           if (!warning.test(normal(box.textContent))) continue;
@@ -214,7 +232,7 @@
   function cardOf(node) {
     const entry = node.closest('.EcomGroupItems .SerpItem');
     if (entry) return entry;
-    if (node.matches('.EcomGroup_group_encyclopedia') || node.querySelector('.EcomGroup_group_encyclopedia')) return null;
+    if (node.querySelector('.EcomGroupItems .SerpItem')) return null;
     return node.closest(LIST_CARD) || node.closest('.serp-item,.SerpItem') || node.closest(CARD);
   }
   function primaryLink(card) {
@@ -292,7 +310,14 @@
     }
     return found;
   }
+  function isTrackedAd(card, main) {
+    const tracking = /^(?:https?:\/\/ya\.ru)?\/search\/_sttc\//;
+    return main && tracking.test(main.getAttribute('href')) &&
+      [...card.querySelectorAll('a[href]')].some(link => link !== main && tracking.test(link.getAttribute('href')));
+  }
+
   function scan(root) {
+    if (!document.documentElement.hasAttribute('data-yp-satire') && notes.size) restoreNotes();
     // Image / reverse-image UI uses ya.ru links for every thumbnail: leave it intact.
     if (!/^\/(?:search(?:\/|$)|video(?:\/search(?:\/|$)|\/?$))/.test(location.pathname)) return;
     const scopes = new Set([root]);
@@ -336,9 +361,7 @@
             card.querySelector('a[href*="/alice/"]')))) desired.set(card,'assistant');
       // Multiple opaque links (title and breadcrumb) survive even if the badge
       // is painted with CSS. A single secondary tracking link is insufficient.
-      const main = primaryLink(card);
-      if (main && /^https?:\/\/ya\.ru\/search\/_sttc\//.test(main.href) &&
-          [...card.querySelectorAll('a[href]')].some(a=>a!==main && /^https?:\/\/ya\.ru\/search\/_sttc\//.test(a.href))) {
+      if (isTrackedAd(card, primaryLink(card))) {
         desired.set(card,'advertisement');
       }
     }

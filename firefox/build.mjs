@@ -8,7 +8,9 @@ const read = file => readFile(join(root, file), 'utf8');
 const write = (file, data) => writeFile(join(output, file), data);
 const manifest = JSON.parse(await read('manifest.json'));
 delete manifest.minimum_chrome_version;
-manifest.permissions = ['storage', 'declarativeNetRequest'];
+manifest.permissions = manifest.permissions.filter(name => name !== 'contentSettings');
+manifest.permissions.push('contextualIdentities');
+manifest.optional_permissions = ['cookies'];
 manifest.background = {scripts: ['background.js'], type: 'module'};
 manifest.browser_specific_settings = {
   gecko: {
@@ -27,18 +29,12 @@ manifest.content_scripts.unshift({
 await mkdir(join(output, 'icons'), {recursive: true});
 await write('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
 for (const file of [...Object.values(manifest.icons), 'clean.css', 'home.html', 'home.css',
-  'home.js', 'links.js', 'results.js', 'popup.css']) {
+  'home.js', 'links.js', 'results.js', 'popup.css', 'outbound.js']) {
   await copyFile(join(root, file), join(output, file));
 }
 await write('privacy.js', await read('firefox/privacy.js'));
 for (const file of ['content.js', 'popup.js', 'background.js', 'policy.js']) {
   let source = (await read(file)).replaceAll('chrome.', 'browser.');
-  if (file === 'background.js') {
-    const start = source.indexOf('  // clear()');
-    const end = source.indexOf('  const status =', start);
-    if (start < 0 || end < 0) throw new Error('Review the Chromium settings block');
-    source = source.slice(0, start) + source.slice(end);
-  }
   if (file === 'policy.js') {
     source = source.replace("cookieMode: 'session'", "cookieMode: 'unchanged'");
   }

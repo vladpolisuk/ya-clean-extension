@@ -2,7 +2,23 @@
   'use strict';
   // Captcha is a separate application. Do not modify its DOM, links, or form.
   const isSearchPage = () => /^\/(?:search(?:\/|$)|video(?:\/search(?:\/|$)|\/?$)|images(?:\/|$)|$)/.test(location.pathname);
-  let settings = {enabled: false, clean: false, privacy: false};
+  let settings = {enabled: false, clean: false, privacy: false, strict: false, satire: true};
+  const isResultsPage = () => /^\/(?:search\/?|video(?:\/search)?\/?)$/.test(location.pathname);
+  let waitingForSettings = true;
+  let revealTimer;
+  let revealDeadline;
+  function reveal() {
+    clearTimeout(revealTimer);
+    clearTimeout(revealDeadline);
+    document.documentElement?.removeAttribute('data-yp-loading');
+  }
+  function beginLoading() {
+    if (!isResultsPage() || !document.documentElement) return;
+    document.documentElement.setAttribute('data-yp-loading', '');
+    // Keep the search bar usable, and release the list even on a slow page.
+    revealDeadline = setTimeout(reveal, 900);
+  }
+  beginLoading();
   const results = '.serp-item,.Organic,.OrganicTitle,.serp-list,.SerpList,.CbirSites,.CbirSimilar';
   const chromeAreas = '.serp-header,.HeaderDesktop,.Header,header,nav,[role="banner"],[role="navigation"],.navigation,.HeaderNav,.serp-navigation,.HeaderNavigation,.search2,.search3,.mini-suggest,.HeaderForm';
   const serviceHosts = /^(?:(?:alice|mail|passport|id|music|disk|market|games|bank|realty|travel|afisha|translate|orders)\.yandex\.(?:ru|com)|dzen\.ru)$/;
@@ -11,11 +27,13 @@
   const junkId = /^(?:products|goods|translate|translator|orders|voice|voice-search)$/i;
   const controlSelector = 'a,button,[role="button"],[role="tab"],[aria-label],[title],[data-tab-id],[data-id],[data-name]';
   const pending = new Set();
-  let timer;
   function syncRoot() {
     const expected=isSearchPage() && settings.enabled && settings.clean;
     const html=document.documentElement;
     if (html && html.hasAttribute('data-yp-clean')!==Boolean(expected)) html.toggleAttribute('data-yp-clean',Boolean(expected));
+    if (html && html.hasAttribute('data-yp-satire') !== Boolean(expected && settings.satire !== false)) {
+      html.toggleAttribute('data-yp-satire', Boolean(expected && settings.satire !== false));
+    }
   }
 
   function select(root, selector) {
@@ -63,20 +81,6 @@
     }
   }
 
-  function cleanLink(link) {
-    link.removeAttribute('ping');
-    const original = link.getAttribute('href');
-    if (!original || original.startsWith('#')) return;
-    const cleaned = YaCleanLinks.cleanUrl(original, location.href);
-    if (cleaned !== link.href && /^https?:/.test(cleaned)) link.href = cleaned;
-    let url;
-    try { url = new URL(link.href); } catch { return; }
-    if (!['http:', 'https:'].includes(url.protocol) || url.origin === location.origin) return;
-    link.relList.add('noreferrer', 'noopener');
-    link.referrerPolicy = 'no-referrer';
-    for (const attr of ['onmousedown','onpointerdown','onmouseenter','onclick']) link.removeAttribute(attr);
-  }
-
   function scan(root) {
     if (!root.querySelectorAll) return;
     syncRoot();
@@ -87,27 +91,42 @@
       if (address !== location.href) {
         try { history.replaceState(history.state,'',address); } catch { /* do not interrupt search */ }
       }
-      for (const link of select(root, 'a[href]')) cleanLink(link);
+      for (const link of select(root, 'a[href]')) YaCleanOutbound.clean(link);
       for (const hint of select(root, 'link[rel="prefetch"],link[rel="prerender"],link[rel="preconnect"],link[rel="dns-prefetch"]')) hint.remove();
     }
   }
 
+  function scheduleReveal() {
+    if (waitingForSettings || !document.documentElement?.hasAttribute('data-yp-loading')) return;
+    if (!settings.enabled || !settings.clean || !isResultsPage()) return reveal();
+    if (document.readyState === 'loading') return;
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(() => {
+      try { scan(document); } finally { reveal(); }
+    }, 90);
+  }
+
   function update(raw) {
+    waitingForSettings = false;
     settings = {...settings, ...raw};
+    if (settings.strict) settings.privacy = true;
+    YaCleanOutbound.configure(settings.enabled && settings.privacy, settings.strict);
     syncRoot();
     if (!settings.enabled || !settings.clean) {
       document.querySelectorAll('[data-yp-hidden]').forEach(node => node.removeAttribute('data-yp-hidden'));
       YaCleanResults.clear();
     }
     scan(document);
+    scheduleReveal();
   }
   chrome.storage.local.get('settings').then(({settings: value}) => update(value || {
     enabled: true, clean: true, privacy: true
-  })).catch(() => {});
+  })).catch(reveal);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.settings) update(changes.settings.newValue || {});
   });
   new MutationObserver(mutations => {
+    if (waitingForSettings && !revealDeadline) beginLoading();
     for (const mutation of mutations) {
       if (mutation.type==='attributes' && mutation.attributeName==='data-yp-clean') {syncRoot();continue;}
       if (mutation.type==='attributes' && ['style','data-yp-filter'].includes(mutation.attributeName)) {
@@ -120,35 +139,32 @@
       if ([...mutation.addedNodes].some(node => node.nodeType === 3) && mutation.target.nodeType === 1) pending.add(mutation.target);
       for (const node of mutation.addedNodes) if (node.nodeType === 1) pending.add(node);
     }
-    if (timer || !pending.size) return;
-    timer = setTimeout(() => {
-      const roots = pending.size > 40 ? [document] : [...pending];
-      pending.clear(); timer = null;
-      syncRoot();
-      for (const root of roots) if (root === document || root.isConnected) scan(root);
-    }, 80);
+    if (!pending.size) return;
+    const roots = pending.size > 35 ? [document] : [...pending];
+    pending.clear();
+    if (!settings.enabled || !isSearchPage()) return;
+    // MutationObserver runs before the next paint. Filter new cards here, so
+    // ads inserted after the initial load cannot flash for a frame.
+    const scopes = new Set(roots.filter(node => node === document || node.isConnected)
+      .map(node => node.closest?.('#search-result > li,.serp-list > li,.SerpListFeature > li,.VideoSnippet,.serp-item,.SerpItem') || node));
+    for (const root of scopes) scan(root);
+    scheduleReveal();
   }).observe(document, {childList: true, subtree: true, attributes: true, characterData: true,
     attributeFilter: ['href','src','id','aria-label','title','alt','data-tab-id','data-id','data-name','class','style','data-yp-clean','data-yp-filter']});
 
   // Captcha / SPA transitions and server re-hydration can replace an entire list.
   // Keep the observer alive on captcha pages, but never modify their content.
-  function sweep() { if (document.visibilityState==='visible') scan(document); }
+  function sweep() {
+    if (document.visibilityState !== 'visible') return;
+    scan(document);
+    scheduleReveal();
+  }
+  document.addEventListener('DOMContentLoaded', sweep, {once:true});
   for (const event of ['pageshow','popstate','hashchange']) window.addEventListener(event,sweep);
   document.addEventListener('visibilitychange',sweep);
   setInterval(sweep,1500);
 
-  // Keep the browser's native link behavior (middle click / Ctrl / keyboard), but
-  // stop page-level click counters for outbound links. Never intercept forms or photo upload.
-  for (const eventName of ['pointerdown', 'mousedown', 'click', 'auxclick']) {
-    window.addEventListener(eventName, event => {
-      if (!isSearchPage() || !settings.enabled || !settings.privacy) return;
-      const link = event.target?.closest?.('a[href]');
-      if (!link) return;
-      cleanLink(link);
-      try {
-        const url = new URL(link.href);
-        if (['http:', 'https:'].includes(url.protocol) && url.origin !== location.origin) event.stopImmediatePropagation();
-      } catch { /* keep native behavior */ }
-    }, true);
-  }
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message?.type === 'PAGE_STATS') respond({cleaned: YaCleanOutbound.count()});
+  });
 })();

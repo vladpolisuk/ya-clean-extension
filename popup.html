@@ -1,12 +1,26 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Только поиск — настройки</title><link rel="stylesheet" href="popup.css"><script type="module" src="popup.js"></script></head>
 <body>
-  <header><span class="eyebrow">YA.RU БЕЗ ЛИШНЕГО</span><h1>Только поиск</h1><p>Настройки хранятся на этом устройстве.</p></header>
+  <header><h1>Только поиск</h1><p id="status" role="status" aria-live="polite">Загрузка настроек…</p></header>
+  <section id="report" hidden>
+    <div><strong id="blocked">—</strong><span>Запросов заблокировано</span></div>
+    <div><strong id="cleaned">—</strong><span>Ссылок очищено</span></div>
+    <details id="domains" hidden><summary>Куда шли запросы</summary><ul id="domain-list"></ul></details>
+  </section>
   <form id="options">
     <label class="toggle"><span><b>Расширение включено</b></span><input type="checkbox" name="enabled" role="switch"></label>
     <label class="toggle"><span><b>Локальная главная</b><small>Без запросов к Яндексу до поиска</small></span><input type="checkbox" name="localHome" role="switch"></label>
     <label class="toggle"><span><b>Очистка выдачи</b><small>Без рекламы, Алисы и результатов<br>сервисов Яндекса</small></span><input type="checkbox" name="clean" role="switch"></label>
     <label class="toggle"><span><b>Защита приватности</b><small>Блокировать известную телеметрию,<br>подсказки, геолокацию и уведомления</small></span><input type="checkbox" name="privacy" role="switch"></label>
+    <label class="toggle"><span><b>Строгий режим</b><small>Блокировать cookies и переходы со скрытым адресом. Может мешать капче и поиску по фото.</small></span><input type="checkbox" name="strict" role="switch"></label>
+    <div id="exception" hidden>
+      <button type="button" class="secondary" id="allow-cookie">Разрешить cookies на 10 минут</button>
+      <small>Только для этой вкладки. Страница перезагрузится.</small>
+    </div>
+    <details id="advanced">
+    <summary>Дополнительные настройки</summary>
+    <label class="toggle"><span><b>Сатирические подписи</b><small>Эмодзи в логотипе и замена предупреждений РКН</small></span><input type="checkbox" name="satire" role="switch"></label>
+    <div id="cookie-options">
     <label class="select-label" for="cookies">Cookies на ya.ru</label>
     <select name="cookieMode" id="cookies">
       <option value="session">Только сеансовые</option>
@@ -14,8 +28,15 @@
       <option value="unchanged">Настройки браузера</option>
     </select>
     <p class="note">Полная блокировка может мешать капче и поиску по фото. В таком случае выберите «Только сеансовые». Существующие cookies расширение не удаляет.</p>
+    </div>
+    <div id="isolation" hidden>
+      <button id="isolated" class="secondary" type="button">Открыть поиск в отдельном контейнере</button>
+      <small>В Firefox нужен доступ к cookies для открытия вкладки в контейнере. Расширение не читает их содержимое.</small>
+    </div>
+    </details>
     <button id="save" type="submit">Сохранить</button>
+    <button type="button" class="secondary" id="block-yandex">Block Yandex</button>
+    <small id="block-note">Перенаправлять ya.ru на Google без передачи запроса.</small>
   </form>
-  <p id="status" role="status" aria-live="polite">Загрузка настроек…</p>
   <footer>После изменений обновите страницу.<br>IP-адрес, запрос и отправленное фото видны Яндексу.</footer>
 </body></html>

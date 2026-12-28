@@ -2,11 +2,43 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {DEFAULTS, normalizeSettings, buildRules} from '../policy.js';
+import {DEFAULTS, normalizeSettings, buildRules, strictRules, blockedDomain} from '../policy.js';
 const sandbox = {URL, URLSearchParams};
 vm.runInNewContext(fs.readFileSync(new URL('../links.js', import.meta.url), 'utf8'), sandbox);
 const {cleanUrl,isYandexServiceUrl,isYandexServiceHost} = sandbox.YaCleanLinks;
 const matches = (rule, url) => new RegExp(rule.condition.regexFilter).test(url);
+
+test('Block Yandex takes precedence over local home and never sends the query to Google', () => {
+  const rules = buildRules({...DEFAULTS, blockYandex:true, strict:true});
+  const redirect = rules.find(r => r.action.type === 'redirect');
+  assert.equal(redirect.action.redirect.url,'https://www.google.com/');
+  assert.ok(matches(redirect,'https://ya.ru/images/search?rpt=imageview'));
+  assert.ok(matches(redirect,'http://ya.ru/search/?text=private'));
+  assert.ok(!matches(redirect,'https://ya.ru.example.org/'));
+  assert.ok(!rules.some(r=>r.id===1));
+  assert.deepEqual(strictRules({...DEFAULTS, blockYandex:true, strict:true}),[]);
+});
+test('strict mode, tab exceptions and normal settings are independent', () => {
+  const settings = normalizeSettings({...DEFAULTS, strict:true, privacy:false});
+  assert.ok(settings.privacy);
+  assert.deepEqual(strictRules(settings,[23])[0].condition.excludedTabIds,[23]);
+  assert.deepEqual(strictRules({...settings,strict:false}),[]);
+  assert.ok(!buildRules(settings).some(r=>r.id===20));
+  const opaque = buildRules(settings).find(r=>r.id===18);
+  assert.ok(matches(opaque,'https://ya.ru/search/_sttc/token'));
+  assert.ok(!matches(opaque,'https://ya.ru/images/search?rpt=imageview'));
+  assert.ok(!matches(opaque,'https://ya.ru/showcaptcha'));
+  assert.equal(blockedDomain(100),'mc.yandex.ru');
+});
+test('direct links and navigation tags preserve image tokens and the search page', () => {
+  const link = 'https://ya.ru/search/_sttc/token?url='+encodeURIComponent('https://example.org/a?utm_source=ya&x=3');
+  assert.equal(cleanUrl(link),'https://example.org/a?x=3');
+  assert.ok(!sandbox.YaCleanLinks.isOpaque(cleanUrl(link)));
+  assert.ok(sandbox.YaCleanLinks.isOpaque('https://ya.ru/search/_sttc/token'));
+  assert.equal(cleanUrl('https://ya.ru/search?text=test&p=2&lr=4&primary_reqid=x&rnd=9'),'https://ya.ru/search?text=test&p=2&lr=4');
+  assert.equal(cleanUrl('https://ya.ru/images/search?rpt=imageview&cbir_id=abc&parent-reqid=x'),'https://ya.ru/images/search?rpt=imageview&cbir_id=abc');
+  assert.equal(cleanUrl('https://ya.ru/showcaptcha?rnd=13&key=secret'),'https://ya.ru/showcaptcha?rnd=13&key=secret');
+});
 
 test('no restrictions when disabled; settings types are validated', () => {
   assert.deepEqual(buildRules({...DEFAULTS, enabled:false}), []);
