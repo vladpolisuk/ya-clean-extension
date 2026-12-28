@@ -29,11 +29,12 @@ manifest.content_scripts.unshift({
 await mkdir(join(output, 'icons'), {recursive: true});
 await write('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
 for (const file of [...Object.values(manifest.icons), 'clean.css', 'home.html', 'home.css',
-  'home.js', 'links.js', 'results.js', 'popup.css', 'outbound.js']) {
+  'home.js', 'sites.js', 'links.js', 'results.js', 'popup.css', 'outbound.js',
+  'editor.html', 'editor.css']) {
   await copyFile(join(root, file), join(output, file));
 }
 await write('privacy.js', await read('firefox/privacy.js'));
-for (const file of ['content.js', 'popup.js', 'background.js', 'policy.js']) {
+for (const file of ['content.js', 'popup.js', 'background.js', 'policy.js', 'editor.js']) {
   let source = (await read(file)).replaceAll('chrome.', 'browser.');
   if (file === 'policy.js') {
     source = source.replace("cookieMode: 'session'", "cookieMode: 'unchanged'");

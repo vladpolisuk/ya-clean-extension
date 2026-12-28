@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Заблокированные сайты — Только поиск</title>
+  <link rel="stylesheet" href="editor.css">
+  <script src="sites.js" defer></script>
+  <script src="editor.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Заблокированные сайты</h1>
+    <p>Список действует в поиске и видео, когда включена «Очистка выдачи».
+      Изменения сохраняются в браузере и сразу применяются к открытым вкладкам.</p>
+    <form id="add">
+      <label for="addresses">Домены или ссылки</label>
+      <textarea id="addresses" placeholder="example.org&#10;https://news.example.com/article" required rows="2" spellcheck="false"></textarea>
+      <div class="actions">
+        <select id="action" aria-label="Действие">
+          <option value="">Скрывать</option>
+          <option value="!">Показывать</option>
+        </select>
+        <button class="primary">Добавить</button>
+      </div>
+    </form>
+    <p>Разделяйте адреса пробелами, запятыми или переносами строк. Правило охватывает поддомены.
+      Чтобы сделать исключение для поддомена, выберите «Показывать».</p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="toolbar">
+      <input type="search" id="search" aria-label="Поиск по списку" placeholder="Найти сайт" spellcheck="false">
+      <button id="reset">Восстановить стандартный список</button>
+      <button id="clear" class="danger">Очистить</button>
+    </div>
+    <h2 id="count"></h2>
+    <ul id="list" aria-labelledby="count"></ul>
+  </main>
+  <dialog id="edit">
+    <form id="change">
+      <h2>Изменить правило</h2>
+      <label for="domain">Домен или ссылка</label>
+      <input id="domain" required spellcheck="false">
+      <select id="mode" aria-label="Действие">
+        <option value="">Скрывать</option>
+        <option value="!">Показывать</option>
+      </select>
+      <p id="edit-status" role="alert"></p>
+      <div class="actions">
+        <button id="cancel" type="button">Отмена</button>
+        <button class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

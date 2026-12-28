@@ -16,6 +16,7 @@ summary{cursor:pointer;font-size:12px;font-weight:550;padding:8px 0}
 .secondary{background:transparent;color:inherit;border:1px solid var(--line);padding:9px 12px}
 .secondary:hover{border-color:var(--muted)}
 #exception,#isolation{margin:4px 0 10px}
+#manage-sites{margin-bottom:10px}
 #block-yandex{margin-top:8px}
 #block-yandex[aria-pressed=true]{color:#b34533;border-color:currentColor}
 #block-note{text-align:center;margin:5px 0 10px}

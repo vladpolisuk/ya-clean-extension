@@ -4,8 +4,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {DEFAULTS, normalizeSettings, buildRules, strictRules, blockedDomain} from '../policy.js';
 const sandbox = {URL, URLSearchParams};
-vm.runInNewContext(fs.readFileSync(new URL('../links.js', import.meta.url), 'utf8'), sandbox);
-const {cleanUrl,isYandexServiceUrl,isYandexServiceHost} = sandbox.YaCleanLinks;
+for (const file of ['sites.js', 'links.js']) {
+  vm.runInNewContext(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'), sandbox);
+}
+const {cleanUrl,isBlockedUrl} = sandbox.YaCleanLinks;
+const {isBlocked,configure,normalize,rules} = sandbox.YaCleanSites;
 const matches = (rule, url) => new RegExp(rule.condition.regexFilter).test(url);
 
 test('Block Yandex takes precedence over local home and never sends the query to Google', () => {
@@ -110,15 +113,37 @@ test('DNR tracking redirect is case-sensitive to avoid loops for mixed-case keys
   assert.equal(cleanUrl('https://ya.ru/search/?text=cat&UtM_Source=1'), 'https://ya.ru/search/?text=cat');
 });
 test('Yandex service domain boundaries cover subdomains and verified separate service domains', () => {
-  for (const host of ['partner.browser.yandex.ru','market.yandex.ru','disk.yandex.com','expert.ya.ru','business.go.yandex','yandex.cloud','www.kinopoisk.ru','shedevrum.ai']) assert.equal(isYandexServiceHost(host),true,host);
-  for (const host of ['example.org','yandex.ru.example.org','notyandex.ru','kinopoisk.ru.example.org']) assert.equal(isYandexServiceHost(host),false,host);
-  assert.equal(isYandexServiceUrl('https://market.yandex.ru/'),true);
-  assert.equal(isYandexServiceUrl('https://ya.ru/images/search?rpt=imageview'),false);
+  for (const host of ['partner.browser.yandex.ru','market.yandex.ru','disk.yandex.com','expert.ya.ru','business.go.yandex','yandex.cloud','www.kinopoisk.ru','shedevrum.ai']) assert.equal(isBlocked(host),true,host);
+  for (const host of ['example.org','yandex.ru.example.org','notyandex.ru','kinopoisk.ru.example.org']) assert.equal(isBlocked(host),false,host);
+  assert.equal(isBlockedUrl('https://market.yandex.ru/'),true);
+  assert.equal(isBlockedUrl('https://ya.ru/images/search?rpt=imageview'),false);
 });
 test('redirects are classified by destination; opaque trackers and search navigation are preserved', () => {
-  assert.equal(isYandexServiceUrl('https://yandex.ru/clck/jsredir?url='+encodeURIComponent('https://example.org/')),false);
-  assert.equal(isYandexServiceUrl('https://yandex.ru/clck/jsredir?url='+encodeURIComponent('https://browser.yandex.ru/')),true);
-  assert.equal(isYandexServiceUrl('https://yandex.ru/clck/jsredir?data=unknown'),false);
-  assert.equal(isYandexServiceUrl('https://ya.ru/search/?text=test'),false);
-  assert.equal(isYandexServiceUrl('https://yandex.ru/video/search?text=test'),false);
+  assert.equal(isBlockedUrl('https://yandex.ru/clck/jsredir?url='+encodeURIComponent('https://example.org/')),false);
+  assert.equal(isBlockedUrl('https://yandex.ru/clck/jsredir?url='+encodeURIComponent('https://browser.yandex.ru/')),true);
+  assert.equal(isBlockedUrl('https://yandex.ru/clck/jsredir?data=unknown'),false);
+  assert.equal(isBlockedUrl('https://ya.ru/search/?text=test'),false);
+  assert.equal(isBlockedUrl('https://yandex.ru/video/search?text=test'),false);
+});
+test('editable domains normalize URLs, IDNs and duplicate rules', () => {
+  assert.equal(normalize(' HTTPS://Example.Org.:443/a?q=1 '), 'example.org');
+  assert.equal(normalize('руни.рф'), 'xn--h1ajim.xn--p1ai');
+  assert.deepEqual([...rules(['руни.рф', 'xn--h1ajim.xn--p1ai', '!РУНИ.РФ'])], ['!xn--h1ajim.xn--p1ai']);
+  for (const raw of ['','https://','javascript:alert(1)','a..org','example.org@bad.org','bad host','*.ru','127.0.0.1']) {
+    assert.equal(normalize(raw), '', raw);
+  }
+});
+test('upgrades keep the original sites, while clearing and subdomain exceptions persist', t => {
+  t.after(() => configure());
+  configure();
+  for (const host of ['руни.рф','www.gosuslugi.ru','news.mail.ru','vk.ru','vklive.ru','vk-apps.ru','rustore.ru','ruwiki.ru','rutube.ru','znanierussian.ru']) assert.ok(isBlocked(host),host);
+  configure([]);
+  for (const host of ['mail.ru','ya.ru','vk.ru','business.go.yandex']) assert.equal(isBlocked(host),false,host);
+  configure(['example.org','!news.example.org','local.news.example.org']);
+  assert.equal(isBlocked('a.example.org'),true);
+  assert.equal(isBlocked('a.news.example.org'),false);
+  assert.equal(isBlocked('local.news.example.org'),true);
+  assert.equal(isBlocked('notexample.org'),false);
+  assert.equal(isBlockedUrl('https://ya.ru/clck/?url=https://example.org/'),true);
+  assert.equal(isBlockedUrl('https://market.yandex.ru/'),false);
 });

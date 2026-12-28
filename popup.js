@@ -80,6 +80,13 @@ form.addEventListener('submit', event => {
   apply({...settings, ...next, cookieMode: form.elements.cookieMode.value});
 });
 block.addEventListener('click', () => apply({...settings, blockYandex: !settings.blockYandex}));
+byId('manage-sites').addEventListener('click', async () => {
+  try {
+    await chrome.tabs.create({url: chrome.runtime.getURL('editor.html')});
+  } catch {
+    show('Не удалось открыть список сайтов.', true);
+  }
+});
 cookie.addEventListener('click', async () => {
   cookie.disabled = true;
   try {

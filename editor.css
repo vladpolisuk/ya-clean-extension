@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  --background: #fafbf8;
+  --surface: #fff;
+  --text: #252822;
+  --muted: #59604f;
+  --border: #d7dbd1;
+  --danger: #a43828;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #20231f;
+    --surface: #292d26;
+    --text: #e9ebe5;
+    --muted: #b6beae;
+    --border: #484f42;
+    --danger: #ff9a87;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: var(--background); }
+main { max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+h1 { font-size: 1.8rem; letter-spacing: -.03em; margin: 0; }
+h2 { font-size: 1.1rem; margin: 20px 0 8px; }
+p { color: var(--muted); font-size: .92rem; margin: 8px 0 16px; }
+label { font-weight: 600; }
+input, textarea, select, button {
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  padding: 8px 12px;
+  min-width: 0;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+  outline: 2px solid #aa901f;
+  outline-offset: 2px;
+}
+button, select { cursor: pointer; }
+button { font-weight: 550; font-size: .9rem; }
+button:hover { border-color: var(--muted); }
+button:disabled { opacity: .5; cursor: default; }
+.primary { background: #edda62; border-color: transparent; color: #252822; }
+.danger, .error, #edit-status { color: var(--danger); }
+textarea { display: block; width: 100%; margin: 6px 0 10px; resize: vertical; }
+.actions, .toolbar, li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.actions { justify-content: flex-end; }
+#status { min-height: 1.5em; overflow-wrap: anywhere; }
+#search { flex: 1 1 165px; }
+ul { padding: 0; margin: 0; border-top: 1px solid var(--border); }
+li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+li span { flex: 1 1 180px; overflow-wrap: anywhere; }
+li small { display: block; color: var(--muted); }
+li button { padding: 5px 10px; background: transparent; }
+dialog {
+  width: min(440px, 92vw);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  padding: 22px;
+  background: var(--background);
+  color: inherit;
+}
+dialog::backdrop { background: #0006; }
+dialog h2 { margin-top: 0; }
+dialog input, dialog select { display: block; width: 100%; margin: 8px 0; }
+@media (max-width: 520px) {
+  #search, li span { flex-basis: 100%; }
+  main { padding: 18px 14px; }
+}

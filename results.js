@@ -13,32 +13,40 @@
   const AD_TEXT = /^(реклама|промо|advertisement|sponsored)(?:\s*[·•|:—–-]\s*(?:(?:0|6|12|16|18)\+)?)?$/i;
   const AD_PREFIX = /^(?:реклама|промо|advertisement|sponsored)\s*[·•|:]\s*\S/i;
   const normal = value => String(value || '').replace(/[\u200b-\u200f\ufeff]/g,'').replace(/\s+/g,' ').trim();
-  const excluded = ['gosuslugi.ru','xn--h1ajim.xn--p1ai','руни.рф','znanierussian.ru','znanierussia.ru',
-    'ruwiki.ru','rutube.ru','vk.com','vk.ru','vkontakte.ru','vkvideo.ru','vkvideo.com','vkplay.ru','vkplay.live',
-    'vk.company','vk.team','vk.me','vk.link','vk.cc','vkmusic.ru','vklive.ru','vk-apps.ru','rustore.ru',
-    'ok.ru','odnoklassniki.ru','mail.ru','dzen.ru','zen.yandex.ru','max.ru','youla.ru','yula.ru'];
+  const videoSources = [
+    [/^(?:vk|вконтакте)$/i, 'vk.com'],
+    [/^vk\s*(?:видео|video|клипы)$/i, 'vkvideo.ru'],
+    [/^vk\s*(?:музыка|music)$/i, 'vkmusic.ru'],
+    [/^vk\s*play$/i, 'vkplay.ru'],
+    [/^(?:рутуб|rutube)$/i, 'rutube.ru'],
+    [/^одноклассники$/i, 'ok.ru'],
+    [/^дзен$/i, 'dzen.ru'],
+    [/^(?:видео\s+)?mail(?:\.ru)?$/i, 'mail.ru'],
+    [/^госуслуги$/i, 'gosuslugi.ru']
+  ];
   function blockedHost(value) {
-    const text = normal(value).toLowerCase();
-    let host = text.split(/[\s/›»→:?#]/)[0];
-    if (/^https?:\/\//.test(text)) {
-      try { host = new URL(text).hostname; } catch { return false; }
-    }
-    host = host.replace(/\.$/,'');
-    return excluded.some(domain=>host===domain || host.endsWith('.'+domain));
+    const text = normal(value).replace(/^https?:\/\//i, '');
+    return YaCleanSites.isBlocked(text.split(/[\s/›»→:?#·•|]/)[0]);
   }
   function hasBlockedDestination(link) {
-    let url;
-    try { url = new URL(YaCleanLinks.cleanUrl(link.href, location.href), location.href); }
-    catch { return false; }
-    if (blockedHost(url.hostname)) return true;
-    if (!/^(?:ya\.ru|(?:www\.|clck\.)?yandex\.(?:ru|com))$/.test(url.hostname)) return false;
+    if (YaCleanLinks.isBlockedUrl(link.href, location.href)) return true;
+    if (!/^https?:\/\/(?:ya\.ru|(?:www\.|clck\.)?yandex\.(?:ru|com))\//.test(link.href)) return false;
+    const url = new URL(link.href);
     return ['url','u','target','to','redirect_url','source','video_url','original_url']
-      .some(key => blockedHost(url.searchParams.get(key)));
+      .some(key => {
+        const target = url.searchParams.get(key);
+        if (!target) return false;
+        return /^https?:\/\//i.test(target) ? YaCleanLinks.isBlockedUrl(target) : blockedHost(target);
+      });
   }
-  function blockedSource(card,link) {
+  function isServiceResult(card) {
+    const link = primaryLink(card);
     const video=card.matches('.VideoSnippet,.VideoSnippetSerpFeature') || !!card.querySelector('.VideoSnippet');
     if (link && hasBlockedDestination(link)) return true;
-    if (!video && link && !/^https?:\/\/(?:ya\.ru|(?:\w+\.)?yandex\.(?:ru|com))\//.test(link.href)) return false;
+    // A direct destination takes precedence over a brand name or secondary link.
+    if (link && !YaCleanLinks.isOpaque(link.href)) {
+      if (!video || !YaCleanLinks.isSearchLink(new URL(link.href, location.href))) return false;
+    }
     if ([...card.querySelectorAll(DISPLAY_HOST)].some(node => {
       const source = node.getAttribute('data-domain') || node.textContent;
       if (blockedHost(source)) return true;
@@ -49,11 +57,12 @@
     for (const a of card.querySelectorAll('a[href]')) {
       if (hasBlockedDestination(a)) return true;
     }
-    const source=/^(?:vk(?:\s*(?:видео|video|клипы|музыка|music|play))?|рутуб|rutube|вконтакте|одноклассники|дзен|(?:видео\s+)?mail(?:\.ru)?|госуслуги)(?:$|\s*[·•|›»])/i;
     return [...card.querySelectorAll('span,div,[aria-label]')].some(n=>{
       if (n.closest('.VideoSnippet-Title,h2,h3')) return false;
       const label=normal(n.getAttribute('aria-label') || (!n.children.length && n.textContent));
-      return source.test(label) || blockedHost(label);
+      const brand = label.split(/[·•|›»]/)[0].trim();
+      return blockedHost(label) || videoSources.some(([name, domain]) =>
+        name.test(brand) && YaCleanSites.isBlocked(domain));
     });
   }
   const notes=new Map();
@@ -239,24 +248,6 @@
     return card.querySelector(PRIMARY) || [...card.querySelectorAll('a[href]')].find(link =>
       !link.closest('.Sitelinks,.serp-sitelinks,.Organic-Footer,.Organic-Contacts') &&
       /^https?:/.test(link.href) && normal(link.textContent).length > 1);
-  }
-  function isServiceResult(card) {
-    const link = primaryLink(card);
-    if (blockedSource(card,link)) return true;
-    if (!link) return false;
-    const cleaned = YaCleanLinks.cleanUrl(link.href, location.href);
-    if (YaCleanLinks.isYandexServiceUrl(cleaned)) return true;
-    // Displayed domains help with opaque redirect URLs. Never inspect arbitrary
-    // snippet text or auxiliary links to maps / translate / company references.
-    let url;
-    try { url = new URL(cleaned); } catch { return false; }
-    if (!/^\/(clck|jclck|redir|redirect|go)(\/|$)/.test(url.pathname) ||
-        !/^(ya\.ru|(?:www\.|clck\.)?yandex\.(ru|com))$/.test(url.hostname)) return false;
-    return [...card.querySelectorAll(DISPLAY_HOST)].some(node => {
-      const text = normal(node.textContent).replace(/^https?:\/\//i,'');
-      const match = text.match(/^([a-z0-9][a-z0-9.-]*\.[a-z]{2,})(?=[\s/:›»→]|$)/i);
-      return match && YaCleanLinks.isYandexServiceHost(match[1]);
-    });
   }
   function isAdMarker(node) {
     if (!node || node.closest(NON_LABEL)) return false;

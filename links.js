@@ -2,13 +2,6 @@
   'use strict';
   const searchParams = new Set(['clid','from','win','src','yclid','yadclid','yadordid']);
   const externalParams = new Set(['yclid','yadclid','yadordid']);
-  // Branded domains plus separate service domains listed at https://yandex.ru/all
-  // Checked 2026-12-25; a local list, never fetched by the installed extension.
-  const serviceDomains = Object.freeze([
-    'ya.ru','yandex.ru','yandex.com','yandex.by','yandex.kz','yandex.uz','yandex.com.tr',
-    'yandex.cloud','yandex.net','yandex-team.ru','kinopoisk.ru','berizaryad.ru',
-    'shedevrum.ai','sourcecraft.dev','elama.ru'
-  ]);
   const redirectHost = /^(?:ya\.ru|(?:www\.|clck\.)?yandex\.(?:ru|com))$/;
   const redirectPath = /^\/(?:search\/_sttc|clck|jclck|redir|redirect|go)(?:\/|$)/;
   const navigationTags = new Set(['primary_reqid','parent-reqid','parent_reqid','rnd','serp-reload-from']);
@@ -63,21 +56,17 @@
     url.hash = cleanFragment(url.hash);
     return url.href;
   }
-  function isYandexServiceHost(hostname) {
-    const host = String(hostname).toLowerCase().replace(/\.$/,'');
-    return host.endsWith('.yandex') || serviceDomains.some(domain => host === domain || host.endsWith('.' + domain));
+  function isSearchLink(url) {
+    return /^(ya\.ru|yandex\.(ru|com))$/.test(url.hostname) &&
+      /^\/(search|images|video)(\/|$)/.test(url.pathname);
   }
-  function isYandexServiceUrl(value, base = 'https://ya.ru/') {
+  function isBlockedUrl(value, base = 'https://ya.ru/') {
     let url;
     try { url = new URL(cleanUrl(value, base), base); } catch { return false; }
     if (!['http:','https:'].includes(url.protocol)) return false;
     // Opaque click counters may lead to ANY site; never classify them as a service.
     if (redirectHost.test(url.hostname) && redirectPath.test(url.pathname)) return false;
-    if (!isYandexServiceHost(url.hostname)) return false;
-    // These are search UI navigation, not unwanted company services.
-    if (/^(ya\.ru|yandex\.(ru|com))$/.test(url.hostname) &&
-        /^\/(search|images|video)(\/|$)/.test(url.pathname)) return false;
-    return true;
+    return !isSearchLink(url) && YaCleanSites.isBlocked(url.hostname);
   }
-  globalThis.YaCleanLinks = Object.freeze({cleanUrl,isOpaque,isYandexServiceHost,isYandexServiceUrl,serviceDomains});
+  globalThis.YaCleanLinks = Object.freeze({cleanUrl,isOpaque,isBlockedUrl,isSearchLink});
 })();

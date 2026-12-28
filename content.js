@@ -119,11 +119,15 @@
     scan(document);
     scheduleReveal();
   }
-  chrome.storage.local.get('settings').then(({settings: value}) => update(value || {
-    enabled: true, clean: true, privacy: true
-  })).catch(reveal);
+  chrome.storage.local.get(['settings', 'blockedSites']).then(({settings: value, blockedSites}) => {
+    YaCleanSites.configure(blockedSites);
+    update(value || {enabled: true, clean: true, privacy: true});
+  }).catch(reveal);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.settings) update(changes.settings.newValue || {});
+    if (area !== 'local') return;
+    if (changes.blockedSites) YaCleanSites.configure(changes.blockedSites.newValue);
+    if (changes.settings) update(changes.settings.newValue || {});
+    else if (changes.blockedSites) scan(document);
   });
   new MutationObserver(mutations => {
     if (waitingForSettings && !revealDeadline) beginLoading();
