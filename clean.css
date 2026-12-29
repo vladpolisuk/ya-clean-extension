@@ -59,6 +59,7 @@ html[data-yp-clean] .weather,
 html[data-yp-clean] .stocks,
 html[data-yp-clean] .Distribution,
 html[data-yp-clean] .DistributionPopup,
+html[data-yp-clean] .DistributionSplashScreenModal,
 html[data-yp-clean] .DistributionButton,
 html[data-yp-clean] .AppInstallBanner,
 html[data-yp-clean] .SerpFooter,
@@ -92,6 +93,20 @@ html[data-yp-clean] .alice-fab,
 html[data-yp-clean] .serp-header a[href^="https://alice.yandex."],
 html[data-yp-clean] .HeaderDesktop [aria-label*="Алиса"],
 html[data-yp-clean] .serp-header [aria-label*="Алиса"] { display:none !important; }
+
+/* A hidden install prompt still locks the page and reserves a scrollbar.
+   Keep the site's lock whenever another dialog or viewer is open. */
+html[data-yp-clean] body.body_scroll_lock:has(
+  .Distribution .Modal_visible, .DistributionPopup .Modal_visible, .DistributionSplashScreenModal.Modal_visible
+):not(:has(
+  :is(.Modal_visible,.Popup_visible,.Popup2_visible,.Drawer_visible,dialog[open],[aria-modal="true"]):not(
+      [hidden],[aria-hidden="true"],.DistributionSplashScreenModal,.DistributionSplashScreenModal *,
+      .Distribution,.Distribution *,.DistributionPopup,.DistributionPopup *)
+)) {
+  overflow-y: auto !important;
+  padding-right: 0 !important;
+  --scroll-lock-x-offset: 0px !important;
+}
 
 /* No remote autocomplete while typing. The submitted query still works. */
 html[data-yp-clean] .mini-suggest__popup,

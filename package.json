@@ -1,8 +1,11 @@
 {
   "name": "ya-clean-extension",
-  "version": "1.1.1",
+  "version": "1.2.2",
   "private": true,
   "type": "module",
-  "scripts": {"test": "node --test tests/policy.test.js", "build:firefox": "node firefox/build.mjs"},
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build:firefox": "node firefox/build.mjs"
+  },
   "description": "No build step or runtime dependencies. Load this directory as an unpacked Chromium extension."
 }

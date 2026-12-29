@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Только поиск — настройки</title><link rel="stylesheet" href="popup.css"><script type="module" src="popup.js"></script></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Только поиск — настройки</title><link rel="stylesheet" href="popup.css"><script src="mail/settings.js" defer></script><script type="module" src="popup.js"></script></head>
 <body>
   <header><h1>Только поиск</h1><p id="status" role="status" aria-live="polite">Загрузка настроек…</p></header>
   <section id="report" hidden>
@@ -18,6 +18,19 @@
       <button type="button" class="secondary" id="allow-cookie">Разрешить cookies на 10 минут</button>
       <small>Только для этой вкладки. Страница перезагрузится.</small>
     </div>
+    <details id="mail">
+      <summary>Яндекс Почта</summary>
+      <button type="button" class="secondary" id="mail-access">Разрешить доступ к mail.yandex.ru</button>
+      <small id="mail-status" role="status">Доступ нужен для очистки интерфейса и защиты при чтении писем.</small>
+      <div id="mail-options" hidden>
+        <label class="toggle"><span><b>Убрать рекламу и лишние сервисы</b><small>Баннеры, Алиса, предложения купить место и установить приложение</small></span><input type="checkbox" name="mail-clean" role="switch"></label>
+        <label class="toggle"><b>Компактный список писем</b><input type="checkbox" name="compact" role="switch"></label>
+        <label class="toggle"><b>Показывать начало письма</b><input type="checkbox" name="preview" role="switch"></label>
+        <label class="toggle"><span><b>Блокировать внешние картинки</b><small>Можно загрузить их в отдельном письме</small></span><input type="checkbox" name="images" role="switch"></label>
+        <label class="toggle"><span><b>Проверять ссылки в письмах</b><small>Убирать UTM и показывать адрес перед переходом</small></span><input type="checkbox" name="links" role="switch"></label>
+        <button type="button" class="secondary" id="mail-reset">Сбросить ширину списка писем</button>
+      </div>
+    </details>
     <details id="advanced">
     <summary>Дополнительные настройки</summary>
     <label class="toggle"><span><b>Сатирические подписи</b><small>Эмодзи в логотипе и замена предупреждений РКН</small></span><input type="checkbox" name="satire" role="switch"></label>

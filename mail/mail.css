@@ -1,0 +1,128 @@
+/* Keep the account switcher and settings in the bottom of the global bar. */
+html[data-ym-clean] :is(
+  #global-bar-container [data-global-bar-service]:not([data-global-bar-service="Mail"]),
+  #global-bar-container [data-testid="orb-global-bar-service-list"],
+  #global-bar-container [class*="OrbLogoContainer__"],
+  #global-bar-container [class*="GlobalBarTopContainer__"],
+  #global-bar-container [data-servicewrap]:has(a[href*="from=globalbar_mail"]),
+  .RightColumnRoot,
+  #js-layout-inner ~ div:empty,
+  #js-layout-inner ~ [style*="--rc-adaptive-width"],
+  #js-layout-inner ~ :has(> [style*="--rc-adaptive-width"]),
+  #js-layout-inner ~ :has(a[href*="from=pro_right_column_button"]),
+  #js-mail-content-header .DirectLine,
+  #js-mail-content-header > [class$="-portal"]:has(+ [data-testid="toolbar-layout_container"]),
+  [data-testid="content-header_container"] .DirectLine,
+  [data-testid="aside_promo_carousel_banner"],
+  .js-mail-layout-left [class*="SpaceInformer-m__container"],
+  .js-mail-layout-left [class*="EcosystemFooter-m__root"],
+  .js-mail-layout-left a[href*="/premium-plans"],
+  #js-floating-buttons [class*="NeuroexpertButton-"],
+  #js-floating-buttons [aria-label*="Alice Pro" i],
+  #js-floating-buttons [aria-label*="Алиса Про" i],
+  [class*="MobileAppPromo-m__wrapper"],
+  [data-testid="message-viewer_container"] [class*="MobileAppPromo-"]
+) {
+  display: none !important;
+}
+html[data-ym-clean] #js-mail-layout > div:has(> #js-layout-inner),
+html[data-ym-clean] [data-testid="page-layout_main-content_container"] {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+/* The ad slot can reserve width before its banner is mounted. Size the mail
+   pane against the full row from the first layout, independent of that slot. */
+html[data-ym-clean] #js-mail-layout #js-layout-inner {
+  box-sizing: border-box !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin-right: 0 !important;
+}
+html[data-ym-clean] #global-bar-container {
+  box-sizing: border-box !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  flex-basis: 64px !important;
+  padding-inline: 8px !important;
+  --global-bar-width: 48px !important;
+}
+html[data-ym-clean] #global-bar-container > div,
+html[data-ym-clean] #global-bar-container [data-testid="orb-global-bar"],
+html[data-ym-clean] #global-bar-container [class*="GlobalBarContainer__"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+}
+html[data-ym-clean] #global-bar-container > div {
+  flex: 1 1 100% !important;
+  align-items: stretch !important;
+}
+html[data-ym-clean] #global-bar-container [data-testid="orb-global-bar-bottom"] {
+  margin-top: auto !important;
+  width: 100% !important;
+  padding-inline: 0 !important;
+  align-items: center !important;
+}
+html[data-ym-clean] #global-bar-container [data-testid="orb-global-bar-bottom"] > * {
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+}
+
+html[data-ym-width] [data-testid="main-content_first-pane_container"] {
+  width: var(--ym-list-width) !important;
+  flex: 0 0 var(--ym-list-width) !important;
+  min-width: 0 !important;
+  max-width: 65% !important;
+}
+html[data-ym-width] [data-testid="main-content_second-pane_container"] {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html[data-ym-width] [data-ym-resize] {
+  cursor: col-resize !important;
+  touch-action: none;
+}
+html[data-ym-width] [data-ym-resize]:is(:focus-visible,:hover) {
+  background-color: #b6a43d !important;
+}
+html[data-ym-dragging] {
+  cursor: col-resize;
+  user-select: none;
+}
+html[data-ym-compact] [data-testid="messages-list_message-item_layout-double-strokes"] {
+  padding-block: 4px !important;
+  min-height: 46px !important;
+  height: auto !important;
+  gap: 6px;
+}
+html[data-ym-compact] [data-testid="messages-list_message-item_avatar-container"] {
+  width: 30px !important;
+  height: 30px !important;
+  flex: 0 0 30px !important;
+}
+html[data-ym-compact] [data-testid="messages-list_message-item_avatar-container"] img {
+  max-width: 100%;
+  max-height: 100%;
+}
+html[data-ym-compact] [data-testid="messages-list_message-item_lines"] {
+  gap: 1px !important;
+  min-width: 0;
+  line-height: 1.3 !important;
+}
+html[data-ym-no-preview] [data-testid="messages-list-firstline_root"] {
+  display: none !important;
+}
+html[data-ym-no-preview] :is([data-testid="messages-list_message-item_text-wrap-double-stroke"],
+  [data-testid="messages-list_message-item_subject-wrap-double-stroke"]) {
+  flex: 1 1 auto !important;
+  max-width: 100% !important;
+  min-width: 0;
+}
+html[data-ym-images] img[data-ym-remote] {
+  visibility: hidden !important;
+}

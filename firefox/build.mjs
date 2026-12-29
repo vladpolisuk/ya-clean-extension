@@ -19,7 +19,6 @@ manifest.browser_specific_settings = {
     data_collection_permissions: {required: ['none']}
   }
 };
-manifest.description = 'Локальная главная, чистая выдача и поиск по фото. Фильтры телеметрии и cookies для ya.ru.';
 manifest.content_scripts.unshift({
   matches: manifest.host_permissions,
   js: ['privacy.js'],
@@ -27,14 +26,16 @@ manifest.content_scripts.unshift({
   all_frames: true
 });
 await mkdir(join(output, 'icons'), {recursive: true});
+await mkdir(join(output, 'mail'), {recursive: true});
 await write('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
 for (const file of [...Object.values(manifest.icons), 'clean.css', 'home.html', 'home.css',
   'home.js', 'sites.js', 'links.js', 'results.js', 'popup.css', 'outbound.js',
-  'editor.html', 'editor.css']) {
+  'editor.html', 'editor.css', 'mail/images.js', 'mail/settings.js', 'mail/mail.css']) {
   await copyFile(join(root, file), join(output, file));
 }
 await write('privacy.js', await read('firefox/privacy.js'));
-for (const file of ['content.js', 'popup.js', 'background.js', 'policy.js', 'editor.js']) {
+for (const file of ['content.js', 'popup.js', 'background.js', 'policy.js', 'editor.js',
+  'mail/content.js', 'mail/background.js']) {
   let source = (await read(file)).replaceAll('chrome.', 'browser.');
   if (file === 'policy.js') {
     source = source.replace("cookieMode: 'session'", "cookieMode: 'unchanged'");

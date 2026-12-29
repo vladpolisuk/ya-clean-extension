@@ -1,4 +1,5 @@
 import {DEFAULTS, normalizeSettings, buildRules, strictRules, blockedDomain} from './policy.js';
+import {registerMail, mailRules, replaceImages} from './mail/background.js';
 
 const net = chrome.declarativeNetRequest;
 const site = '*://ya.ru/*';
@@ -28,7 +29,7 @@ async function configureChromium(settings, exceptions) {
 }
 
 async function applySettings(change = {}) {
-  const {settings: raw} = await chrome.storage.local.get('settings');
+  const {settings: raw, mail} = await chrome.storage.local.get(['settings', 'mail']);
   const settings = normalizeSettings(change.settings ?? raw);
   const {exceptions: saved = {}} = await chrome.storage.session.get('exceptions');
   const exceptions = settings.enabled && settings.strict && !settings.blockYandex ? {...saved} : {};
@@ -43,12 +44,17 @@ async function applySettings(change = {}) {
   const tabs = Object.keys(exceptions).map(Number);
   const dynamic = buildRules(settings);
   const session = strictRules(settings, tabs);
+  const mailAccess = await registerMail();
+  const options = MailOptions.settings(mail);
+  if (settings.enabled && mailAccess) dynamic.push(...mailRules(options));
   const [previous, previousSession] = await Promise.all([net.getDynamicRules(), net.getSessionRules()]);
+  const keepImages = settings.enabled && mailAccess && options.images;
+  const replaced = previousSession.filter(rule => !keepImages || rule.id < 1000);
   // Install stricter cookie rules before lifting any previous restrictions.
-  await net.updateSessionRules({removeRuleIds: previousSession.map(r => r.id), addRules: session});
+  await net.updateSessionRules({removeRuleIds: replaced.map(r => r.id), addRules: session});
   await net.updateDynamicRules({removeRuleIds: previous.map(r => r.id), addRules: dynamic});
   await configureChromium(settings, tabs);
-  await chrome.storage.session.set({exceptions});
+  await chrome.storage.session.set({exceptions, mailAccess});
   for (const id of Object.keys(saved)) {
     if (!exceptions[id]) {
       chrome.tabs.sendMessage(Number(id), {type:'COOKIE_EXPIRED'}).catch(() => {});
@@ -57,7 +63,7 @@ async function applySettings(change = {}) {
   if (tabs.length) await chrome.alarms.create(alarmName, {when: Math.min(...Object.values(exceptions))});
   else await chrome.alarms.clear(alarmName);
   const status = {ok: true, ruleCount: dynamic.length + session.length};
-  await chrome.storage.local.set({status, settings});
+  await chrome.storage.local.set({status, settings, mailAccess});
   if (settings.blockYandex && !raw?.blockYandex) {
     const open = await chrome.tabs.query({url: site});
     await Promise.allSettled(open.map(tab => chrome.tabs.update(tab.id, {url: 'https://www.google.com/'})));
@@ -65,26 +71,36 @@ async function applySettings(change = {}) {
   return {settings, status};
 }
 
-function synchronize(change) {
-  const task = queue.then(() => applySettings(change));
+function enqueue(action) {
+  const task = queue.then(action);
   queue = task.catch(async error => {
     await chrome.storage.local.set({status: {ok: false, error: String(error.message || error)}});
     console.error('Cannot apply extension settings:', error);
   });
   return task;
 }
+function synchronize(change) {
+  return enqueue(() => applySettings(change));
+}
 
 chrome.runtime.onInstalled.addListener(() => synchronize());
 chrome.runtime.onStartup.addListener(() => synchronize());
+chrome.permissions.onAdded.addListener(() => synchronize());
+chrome.permissions.onRemoved.addListener(() => synchronize());
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.settings && !changes.status) synchronize();
+  if (area !== 'local') return;
+  const mail = changes.mail;
+  if ((changes.settings && !changes.status) || (mail &&
+      (mail.oldValue?.images !== mail.newValue?.images || mail.oldValue?.clean !== mail.newValue?.clean))) synchronize();
 });
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === alarmName) synchronize();
+  if (alarm.name.startsWith('images-')) enqueue(() => replaceImages(Number(alarm.name.slice(7))));
 });
 async function forgetTab(tabId) {
-  const {exceptions} = await chrome.storage.session.get('exceptions');
+  const {exceptions, mailAccess} = await chrome.storage.session.get(['exceptions', 'mailAccess']);
   if (exceptions?.[tabId]) await synchronize({removeTab: tabId});
+  if (mailAccess) await enqueue(() => replaceImages(tabId));
 }
 chrome.tabs.onRemoved.addListener(forgetTab);
 chrome.tabs.onUpdated.addListener((id, change) => {
@@ -134,6 +150,11 @@ async function handle(message, sender) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === 'MAIL_IMAGES' && sender.tab && sender.frameId === 0 &&
+      sender.url?.startsWith('https://mail.yandex.ru/') && Array.isArray(message.urls)) {
+    enqueue(() => replaceImages(sender.tab.id, message.urls)).then(sendResponse, () => sendResponse({count: 0}));
+    return true;
+  }
   if (message?.type === 'COOKIE_STATE' && sender.tab && /^https?:\/\/ya\.ru\//.test(sender.url)) {
     chrome.storage.session.get('exceptions').then(({exceptions}) => {
       sendResponse({allowed: (exceptions?.[sender.tab.id] || 0) > Date.now()});

@@ -2,7 +2,7 @@
   'use strict';
   const searchParams = new Set(['clid','from','win','src','yclid','yadclid','yadordid']);
   const externalParams = new Set(['yclid','yadclid','yadordid']);
-  const redirectHost = /^(?:ya\.ru|(?:www\.|clck\.)?yandex\.(?:ru|com))$/;
+  const redirectHost = /^(?:ya\.ru|(?:www\.|clck\.|mail\.)?yandex\.(?:ru|com))$/;
   const redirectPath = /^\/(?:search\/_sttc|clck|jclck|redir|redirect|go)(?:\/|$)/;
   const navigationTags = new Set(['primary_reqid','parent-reqid','parent_reqid','rnd','serp-reload-from']);
   function isOpaque(value, base = 'https://ya.ru/') {

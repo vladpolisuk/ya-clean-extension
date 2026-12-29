@@ -114,10 +114,47 @@ if (chrome.runtime.getManifest().permissions.includes('contextualIdentities')) {
   });
 }
 
+const mailPermission = {origins: [MailOptions.origin]};
+const mailAccess = byId('mail-access');
+const mailStatus = byId('mail-status');
+let granted = false;
+async function showMail() {
+  granted = await chrome.permissions.contains(mailPermission);
+  byId('mail-options').hidden = !granted;
+  mailAccess.textContent = granted ? 'Отключить доступ к почте' : 'Разрешить доступ к mail.yandex.ru';
+  mailStatus.textContent = granted
+    ? 'Настройки сохраняются сразу. Для применения сетевых фильтров обновите почту.'
+    : 'Доступ нужен для очистки интерфейса и защиты при чтении писем.';
+  const {mail} = await chrome.storage.local.get('mail');
+  const options = MailOptions.settings(mail);
+  for (const input of byId('mail-options').querySelectorAll('input')) {
+    input.checked = options[input.name.replace(/^mail-/, '')];
+  }
+}
+mailAccess.addEventListener('click', async () => {
+  try {
+    if (granted) await chrome.permissions.remove(mailPermission);
+    else await chrome.permissions.request(mailPermission);
+    await showMail();
+  } catch {
+    mailStatus.textContent = 'Разрешение можно выдать из меню расширения на панели браузера.';
+  }
+});
+async function saveMail(change) {
+  const {mail} = await chrome.storage.local.get('mail');
+  await chrome.storage.local.set({mail: {...MailOptions.settings(mail), ...change}});
+  mailStatus.textContent = 'Сохранено. Для применения сетевых фильтров обновите почту.';
+}
+byId('mail-options').addEventListener('change', event => {
+  saveMail({[event.target.name.replace(/^mail-/, '')]: event.target.checked});
+});
+byId('mail-reset').addEventListener('click', () => saveMail({width: MailOptions.defaults.width}));
+
 try {
   const result = await request({type: 'GET_STATUS'});
   showReport(result.report);
   fill(result.settings);
+  await showMail();
   show(settings.blockYandex ? 'ya.ru заблокирован' : settings.enabled
     ? 'Защита активна. Правил сети: ' + result.status.ruleCount : 'Расширение выключено.');
 } catch (error) {

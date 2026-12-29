@@ -18,6 +18,8 @@ test('Block Yandex takes precedence over local home and never sends the query to
   assert.ok(matches(redirect,'https://ya.ru/images/search?rpt=imageview'));
   assert.ok(matches(redirect,'http://ya.ru/search/?text=private'));
   assert.ok(!matches(redirect,'https://ya.ru.example.org/'));
+  assert.ok(!matches(redirect, 'https://mail.yandex.ru/'));
+  assert.ok(rules.every(rule => !rule.condition.requestDomains?.includes('mail.yandex.ru')));
   assert.ok(!rules.some(r=>r.id===1));
   assert.deepEqual(strictRules({...DEFAULTS, blockYandex:true, strict:true}),[]);
 });
@@ -113,6 +115,7 @@ test('DNR tracking redirect is case-sensitive to avoid loops for mixed-case keys
   assert.equal(cleanUrl('https://ya.ru/search/?text=cat&UtM_Source=1'), 'https://ya.ru/search/?text=cat');
 });
 test('Yandex service domain boundaries cover subdomains and verified separate service domains', () => {
+  assert.equal(isBlockedUrl('https://mail.yandex.ru/'), true);
   for (const host of ['partner.browser.yandex.ru','market.yandex.ru','disk.yandex.com','expert.ya.ru','business.go.yandex','yandex.cloud','www.kinopoisk.ru','shedevrum.ai']) assert.equal(isBlocked(host),true,host);
   for (const host of ['example.org','yandex.ru.example.org','notyandex.ru','kinopoisk.ru.example.org']) assert.equal(isBlocked(host),false,host);
   assert.equal(isBlockedUrl('https://market.yandex.ru/'),true);

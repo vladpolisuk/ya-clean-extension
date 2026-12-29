@@ -12,7 +12,8 @@ h1{margin-top:0;font-size:23px}
 #domains{grid-column:1/-1}
 summary{cursor:pointer;font-size:12px;font-weight:550;padding:8px 0}
 #domain-list{padding-left:17px;font-size:12px;line-height:1.55;max-height:105px;overflow:auto}
-#advanced{border-top:1px solid var(--line);margin-bottom:10px}
+#advanced,#mail{border-top:1px solid var(--line);margin-bottom:10px}
+#mail-status{margin:6px 0 10px}
 .secondary{background:transparent;color:inherit;border:1px solid var(--line);padding:9px 12px}
 .secondary:hover{border-color:var(--muted)}
 #exception,#isolation{margin:4px 0 10px}
